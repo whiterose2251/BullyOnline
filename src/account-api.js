@@ -1,4 +1,6 @@
 import https from "node:https";
+import { readFileSync } from "node:fs";
+import tls from "node:tls";
 import { URLSearchParams } from "node:url";
 
 export class AccountApiError extends Error {
@@ -35,6 +37,8 @@ export function submitSignup({
   password,
   confirm,
   remoteIp = "127.0.0.1",
+  tlsServerName = process.env.ACCOUNT_API_TLS_SERVERNAME,
+  caFile = process.env.ACCOUNT_API_CA_FILE,
   timeoutMs = 10_000
 }) {
   const validationError = validateRegistration({ username, password, confirm });
@@ -44,6 +48,11 @@ export function submitSignup({
 
   const body = new URLSearchParams({ username, password, confirm }).toString();
   const url = new URL("/signup", baseUrl);
+  if (url.protocol !== "https:") {
+    return Promise.reject(new AccountApiError(400, "The account API must use HTTPS."));
+  }
+
+  const ca = caFile ? readFileSync(caFile) : undefined;
 
   return new Promise((resolve, reject) => {
     const request = https.request(
@@ -54,7 +63,12 @@ export function submitSignup({
         path: url.pathname,
         method: "POST",
         timeout: timeoutMs,
-        rejectUnauthorized: false,
+        rejectUnauthorized: true,
+        servername: tlsServerName || undefined,
+        ca,
+        checkServerIdentity: tlsServerName
+          ? (_hostname, certificate) => tls.checkServerIdentity(tlsServerName, certificate)
+          : undefined,
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",
           "Content-Length": Buffer.byteLength(body),

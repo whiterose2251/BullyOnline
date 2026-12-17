@@ -19,7 +19,7 @@ const httpServer = startHttpServer({
   accountApiUrl,
   store,
   getStatus: () => ({
-    ok: true,
+    ok: gameRunning,
     gameServerRunning: gameRunning
   })
 });
@@ -37,6 +37,7 @@ gameServer.on("spawn", () => {
 gameServer.on("error", (error) => {
   console.error(`Failed to start game server: ${error.message}`);
   gameRunning = false;
+  if (!shuttingDown) process.exit(1);
 });
 
 gameServer.on("exit", (code, signal) => {
@@ -46,6 +47,7 @@ gameServer.on("exit", (code, signal) => {
   } else {
     console.log(`Game server exited with code ${code}.`);
   }
+  if (!shuttingDown) process.exit(code ?? 1);
 });
 
 let shuttingDown = false;

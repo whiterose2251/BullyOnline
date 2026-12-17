@@ -9,11 +9,13 @@ services:
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       DISCORD_ALLOWED_ROLE_IDS: ${DISCORD_ALLOWED_ROLE_IDS:-}
       ACCOUNT_API_URL: https://127.0.0.1:17018
+      ACCOUNT_API_TLS_SERVERNAME: ${ACCOUNT_API_TLS_SERVERNAME:-}
+      ACCOUNT_API_CA_FILE: ${ACCOUNT_API_CA_FILE:-}
       ACCOUNT_STORE_FILE: /server/data/accounts-map.json
       HTTP_PORT: 3000
     ports:
       - "17017:17017"
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"
     volumes:
       - ${DSL_CONFIG:-./sample.dslconfig.ini}:/server/dslconfig.ini
       - ./certs:/server/certs:ro

@@ -106,6 +106,10 @@ See `BullyOnlineR4.pdf` for a full illustrated guide.
 
 Finally, launch Bully with [derpy's script loader (DSL)](https://www.nexusmods.com/bullyscholarshipedition/mods/43) installed.
 
+### Connection version errors
+
+The bundled `derpy_script_server` executable is DSS version **14**. Use DSL version 14 on the client (and a launcher compatible with it). If the server says “Your version is not supported, please switch to version 14,” update the client-side DSL/launcher; changing the Bully Online scripts' `require_version: 12` entries does not fix that protocol-version mismatch.
+
 ---
 
 ## Enabling Accounts (Optional)
@@ -148,9 +152,11 @@ curl -X POST http://localhost:3000/api/register \
 
 The bot only stores the Discord-to-game username mapping. Passwords are submitted directly to DSS and are not written to disk.
 
+The HTTP registration endpoint is bound to `127.0.0.1:3000` on the host so passwords are not sent over public plain HTTP. If you also use `/api/register`, put a TLS reverse proxy in front of it and proxy to the loopback endpoint. Do not expose port 3000 directly to the internet.
+
 ### Account TLS setup
 
-DSS account registration requires SSL. Place PEM files in `./certs`, create `./dslconfig.ini` from `sample.dslconfig.ini`, and uncomment the matching SSL settings:
+DSS account registration requires SSL. Place PEM files in `./certs`, create `./dslconfig.ini` from `sample.dslconfig.ini`, and uncomment the matching SSL settings. The Node backend verifies DSS's TLS certificate; set `ACCOUNT_API_TLS_SERVERNAME` in `.env` to the certificate's DNS name when the API is reached through `127.0.0.1`. For a private CA, mount the CA file under `./certs` and set `ACCOUNT_API_CA_FILE` to its path inside the container.
 
 ```ini
 ssl_chain: /server/certs/server-fullchain.pem

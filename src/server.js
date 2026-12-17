@@ -35,11 +35,8 @@ export function startHttpServer({ port, accountApiUrl, store, getStatus }) {
     const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
 
     if (request.method === "GET" && url.pathname === "/health") {
-      sendJson(
-        response,
-        200,
-        getStatus ? getStatus() : { ok: true }
-      );
+      const status = getStatus ? getStatus() : { ok: true };
+      sendJson(response, status.ok ? 200 : 503, status);
       return;
     }
 

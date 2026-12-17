@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { validateRegistration } from "../src/account-api.js";
+import { submitSignup, validateRegistration } from "../src/account-api.js";
 
 test("accepts a valid registration", () => {
   assert.equal(
@@ -43,5 +43,17 @@ test("rejects short passwords", () => {
       confirm: "123"
     }),
     /Password/
+  );
+});
+
+test("refuses to submit credentials to a non-HTTPS account API", async () => {
+  await assert.rejects(
+    submitSignup({
+      baseUrl: "http://127.0.0.1:17018",
+      username: "Bulldog",
+      password: "correct-horse",
+      confirm: "correct-horse"
+    }),
+    /must use HTTPS/
   );
 });
