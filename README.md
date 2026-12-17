@@ -65,6 +65,8 @@ The scripts provided are included in the Docker Image, so to update them you nee
 docker compose up --build -d
 ```
 
+The server browser's welcome bulletin is in `news.txt`; edit it to share current event details or tips, then rebuild the image.
+
 ---
 
 ## Accessing the Server Console

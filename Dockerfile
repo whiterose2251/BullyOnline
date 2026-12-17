@@ -15,6 +15,7 @@ RUN chmod +x derpy_script_server
 COPY sample.dslconfig.ini ./dslconfig.ini
 COPY eula.txt ./
 COPY credits.html ./
+COPY news.txt ./
 COPY scripts/ ./scripts/
 COPY src/ ./src/
 
