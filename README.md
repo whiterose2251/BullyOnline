@@ -119,6 +119,48 @@ Accounts require an SSL certificate and a domain name pointed at your server. To
 
 See `Manual.pdf` for the full account setup guide including nginx proxy configuration.
 
+## JavaScript registration backend
+
+The container now includes a Node.js backend for account registration:
+
+- `GET /health` reports service availability.
+- `POST /api/register` accepts `application/json` or `application/x-www-form-urlencoded`.
+- `/register` is a Discord slash command that opens a private registration modal.
+- The backend forwards registrations to DSS over `https://127.0.0.1:17018/signup`.
+- Discord-to-game-account mappings are persisted in `data/accounts-map.json`.
+
+Example JSON registration request:
+
+```bash
+curl -X POST http://localhost:3000/api/register \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"Player1","password":"a-strong-password","confirm":"a-strong-password"}'
+```
+
+### Discord setup
+
+1. Create a Discord application and bot, then invite the bot with the `applications.commands` scope.
+2. Copy `.env.example` to `.env`.
+3. Set `DISCORD_TOKEN` and `DISCORD_APPLICATION_ID`.
+4. Set `DISCORD_GUILD_ID` for a fast guild command update, or leave it empty for a global command.
+5. Optionally set `DISCORD_ALLOWED_ROLE_IDS` to a comma-separated allowlist.
+6. Start the stack with `docker compose up --build -d`.
+
+The bot only stores the Discord-to-game username mapping. Passwords are submitted directly to DSS and are not written to disk.
+
+### Account TLS setup
+
+DSS account registration requires SSL. Place PEM files in `./certs`, create `./dslconfig.ini` from `sample.dslconfig.ini`, and uncomment the matching SSL settings:
+
+```ini
+ssl_chain: /server/certs/server-fullchain.pem
+# ssl_cert and ssl_chain cannot both be enabled.
+ssl_key: /server/certs/server-key.pem
+signup_ip: 127.0.0.1
+signup_port: 17018
+account_only: false
+```
+
 
 ## Credits
 
