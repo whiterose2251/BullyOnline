@@ -190,7 +190,7 @@ end
 function F_SetupMenu()
 	local menu = CreateMenu(GetConfigString(GetScriptConfig(),"menu_name"))
 	local style = GetPersistentDataTable("Xx_Yubari_xX").f2menu_style
-	local starts = {n = 0}
+	local starts = {}
 	if not style then
 		style = GetConfigString(GetScriptConfig(),"menu_style")
 	end
@@ -203,8 +203,8 @@ function F_SetupMenu()
 	for start in AllConfigStrings(GetScriptConfig(),"menu_start") do
 		table.insert(starts,start)
 	end
-	if starts.n ~= 0 then
-		menu:alert((string.gsub(starts[math.random(starts.n)],"\\n","\n")))
+	if table.getn(starts) ~= 0 then
+		menu:alert((string.gsub(starts[math.random(table.getn(starts))],"\\n","\n")))
 	end
 	menu.can_exit = false
 	return menu

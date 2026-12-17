@@ -1,4 +1,4 @@
-auto = {n = 0}
+auto = {}
 banks = {} -- [bank] = {[script] = true}
 count = 0
 script = GetCurrentScript()
@@ -46,7 +46,7 @@ function F_Sort(bank)
 	end
 	F_Load(bank,"auto")
 	table.insert(auto,{bank = bank,when = GetTimer()})
-	return auto[auto.n]
+	return auto[table.getn(auto)]
 end
 function T_Auto(area)
 	while true do

@@ -197,7 +197,7 @@ end
 
 -- commands
 function CB_Players()
-	local players = {n = 0}
+	local players = {}
 	for id,name in pairs(gPlayers) do
 		table.insert(players,{id,name})
 	end
@@ -209,7 +209,7 @@ function CB_Players()
 		if not players[1] then
 			PrintOutput("(none)")
 		end
-		for i = 1,players.n,3 do
+		for i = 1,table.getn(players),3 do
 			local a = players[i]
 			local b = players[i+1]
 			local c = players[i+2]

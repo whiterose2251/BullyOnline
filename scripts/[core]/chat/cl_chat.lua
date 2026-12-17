@@ -1,5 +1,5 @@
 local gTyping
-local gMessages = {n = 0}
+local gMessages = {}
 local gScrolling = 0
 local gDisplayActive = false
 local gDisplayAlpha = 0 -- goes up/down if active or not
@@ -91,7 +91,7 @@ function F_UpdateTyping()
 	end
 end
 function F_UpdateScrolling()
-	if IsKeyBeingPressed("PRIOR") and gScrolling < gMessages.n - 1 and F_Display(true) then
+	if IsKeyBeingPressed("PRIOR") and gScrolling < table.getn(gMessages) - 1 and F_Display(true) then
 		SoundPlay2D("NavUp")
 		gScrolling = gScrolling + 1
 	elseif IsKeyBeingPressed("NEXT") and gScrolling > 0 and F_Display(true) then
@@ -118,7 +118,7 @@ function F_RunCommand(cmd,args)
 	if help and string.lower(cmd) == "help" and not string.find(args,"%S") then
 		CB_ConsolePrinted(string.gsub(help,"\\n","\n"),"output")
 	elseif string.lower(cmd) == "clear" then
-		gMessages = {n = 0}
+		gMessages = {}
 	elseif not RunCommand(cmd..args) then
 		F_AddMessage({r = 200,g = 50,b = 50,text = "unknown command: /"..cmd})
 	end
@@ -174,13 +174,13 @@ function F_Draw(box,banner,offset)
 		end
 		DrawText(text)
 	end
-	if gMessages.n ~= 0 then
+	if table.getn(gMessages) ~= 0 then
 		local namespace = 0.005 / GetDisplayAspectRatio()
 		local y,w1,h1,w2,h2 = typey
 		if not typing then
 			y = y + typeh
 		end
-		for index = gMessages.n-gScrolling,1,-1 do
+		for index = table.getn(gMessages)-gScrolling,1,-1 do
 			local msg = gMessages[index]
 			local oneline = gUseOneLine
 			local height
@@ -520,7 +520,7 @@ RegisterNetworkEventHandler("chat:DenyReply",function()
 	F_AddMessage({text = "No player to reply to, or they went offline.",r = 200,g = 50,b = 50})
 end)
 function F_AddMessage(msg)
-	if gMessages.n >= 100 then
+	if table.getn(gMessages) >= 100 then
 		table.remove(gMessages,1)
 	end
 	if gScrolling > 0 and gScrolling < 99 then

@@ -4,7 +4,7 @@ gBytes = 0
 gPlayers = {}
 
 CreateThread(function()
-	local history = {n = 0}
+	local history = {}
 	GetSentBytes()
 	Wait(0)
 	while true do

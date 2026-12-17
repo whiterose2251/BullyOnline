@@ -30,7 +30,7 @@ gRatHeight = 0.07
 
 gScaleFOV = 1
 gSmoothFOV = 0
-gSpeed = {n = 0}
+gSpeed = {}
 
 gPreviewOffset = {}
 gCanOffset = false
@@ -230,7 +230,7 @@ function main()
 						gRatHeight = 0.07
 						gScaleFOV = 1
 						gSmoothFOV = gFOV
-						gSpeed = {n = 0}
+						gSpeed = {}
 					else
 						gWalking = false -- nevermind, failed to activate
 						gDriving = -1
@@ -286,8 +286,8 @@ function main()
 			for _,v in ipairs(gSpeed) do
 				speed = speed + v
 			end
-			if gSpeed.n > 0 then
-				speed = speed / gSpeed.n
+			if table.getn(gSpeed) > 0 then
+				speed = speed / table.getn(gSpeed)
 			end
 			SetTextFont("Cascadia Code")
 			SetTextBold()
@@ -499,19 +499,19 @@ function F_UpdateFOV(cx,cy,cz)
 				end
 			end
 			if distance < SPEED_SNAP then
-				if gSpeed.n >= SPEED_COUNT then
+				if table.getn(gSpeed) >= SPEED_COUNT then
 					table.remove(gSpeed,1)
 				end
 				table.insert(gSpeed,speed)
-			elseif gSpeed.n > 0 then
+			elseif table.getn(gSpeed) > 0 then
 				gSmoothFOV = target
-				gSpeed = {n = 0}
+				gSpeed = {}
 			end
 			speed = 0
 			for _,v in ipairs(gSpeed) do
 				speed = speed + v
 			end
-			speed = speed / gSpeed.n
+			speed = speed / table.getn(gSpeed)
 			if speed > x.minimum then
 				target = target + x.fov * math.min(1, (speed - x.minimum) / (x.maximum - x.minimum)) * gDynamic
 			end
@@ -652,7 +652,7 @@ function M_FirstPerson(parent,selected)
 			gDynamic = math.mod(gDynamic+1,3)
 			if gDynamic == 0 then
 				gSmoothFOV = gFOV
-				gSpeed = {n = 0}
+				gSpeed = {}
 			end
 			F_SaveGlobal(getfenv(1),"dynamic","gDynamic")
 		elseif menu:option("Controller Sensitivity",string.format("[x%.1f]",gControllerMult),"Sensitivity multiplier for looking around with a controller.") then
@@ -665,7 +665,7 @@ function M_FirstPerson(parent,selected)
 			F_LoadSettings()
 			if gDynamic == 0 then
 				gSmoothFOV = gFOV
-				gSpeed = {n = 0}
+				gSpeed = {}
 			end
 		end
 		menu:draw()
@@ -700,7 +700,7 @@ function O_SetGlobal(menu,save,key,fmt,minimum,maximum,step)
 			end
 			if key == "gFOV" then
 				gSmoothFOV = gFOV
-				gSpeed = {n = 0}
+				gSpeed = {}
 			end
 		elseif menu:down() then
 			env[key] = (math.ceil(env[key] / step) - 1) * step
@@ -709,7 +709,7 @@ function O_SetGlobal(menu,save,key,fmt,minimum,maximum,step)
 			end
 			if key == "gFOV" then
 				gSmoothFOV = gFOV
-				gSpeed = {n = 0}
+				gSpeed = {}
 			end
 		end
 	end

@@ -410,7 +410,7 @@ function F_GetDraw()
 	return str
 end
 function F_GetMods()
-	local sorted = {n = 0}
+	local sorted = {}
 	for _,mods in pairs(gMods) do
 		table.insert(sorted,mods)
 	end
@@ -441,7 +441,7 @@ function M_Load()
 end
 function M_LoadScript()
 	local menu = CreateMenu("Load Script","Load timecycle data from a script.")
-	local scripts = {n = 0}
+	local scripts = {}
 	for file in FindFiles("saves/*.lua") do
 		if not file.directory then
 			table.insert(scripts,file.name)
@@ -463,7 +463,7 @@ function F_LoadScript(name)
 end
 function M_LoadDATS()
 	local menu = CreateMenu("Load DATS","Load timecycle data from a folder.")
-	local scripts = {n = 0}
+	local scripts = {}
 	for file in FindFiles("saves/*") do
 		if file.directory and file.name ~= "." and file.name ~= ".." then
 			table.insert(scripts,file.name)
@@ -503,7 +503,7 @@ function F_LoadDATS(name)
 	ApplyTimecycleDATS(LoadTimecycleDATS(name.."/timecyc?.dat"))
 end
 function F_BeginTracking()
-	local tcs = {n = 0}
+	local tcs = {}
 	for h = 0,23 do
 		for s = 0,2 do
 			for w = 0,5 do

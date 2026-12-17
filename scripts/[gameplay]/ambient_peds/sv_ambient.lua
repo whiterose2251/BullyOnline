@@ -66,7 +66,7 @@ RegisterLocalEventHandler("sync:CreateEntity",function(ent)
 	if data and data.peds[1] then
 		SetSyncActiveDimension(di)
 		if GetSyncEntitySpace() < MINIMUM_SPACE then
-			DeleteSyncEntity(table.remove(data.peds,math.random(data.peds.n)))
+			DeleteSyncEntity(table.remove(data.peds,math.random(table.getn(data.peds))))
 		end
 	end
 end)
@@ -97,7 +97,7 @@ function F_Despawner(di,peds)
 	end
 end
 function F_Spawner(di,data)
-	if data.active and data.peds.n < MAXIMUM_SPAWNED and GetSyncEntitySpace() > MINIMUM_SPACE then
+	if data.active and table.getn(data.peds) < MAXIMUM_SPAWNED and GetSyncEntitySpace() > MINIMUM_SPACE then
 		for player in AllSyncPlayers(di) do
 			local pd = gPlayers[player]
 			if pd and (data.override or pd.population) and not pd.spawning then
@@ -105,20 +105,20 @@ function F_Spawner(di,data)
 				local ped = GetSyncPlayerPed(player)
 				local x,y,z = GetSyncEntityPos(ped)
 				if GetSyncEntityArea(ped) == pd.area and F_GetNearbyCount(x,y,z,data.peds) < math.min(pop[1],MAX_NEARBY_POPULATION) then
-					local factions = {n = 0}
+					local factions = {}
 					for index,count in ipairs(F_GetNearbyCounts(x,y,z,data.peds)) do
 						if count < pop[index+1] then
 							table.insert(factions,index) -- not enough of this faction
 						end
 					end
 					while factions[1] do
-						local models = {n = 0}
-						local faction = table.remove(factions,math.random(factions.n))
+						local models = {}
+						local faction = table.remove(factions,math.random(table.getn(factions)))
 						for i,m in ipairs(gFactionModels[faction]) do
 							table.insert(models,m)
 						end
 						while models[1] do
-							local model = table.remove(models,math.random(models.n))
+							local model = table.remove(models,math.random(table.getn(models)))
 							if not model then
 								print("models:")
 								for k,v in pairs(models) do
@@ -146,7 +146,7 @@ end
 -- spawning utility
 function F_AttemptSpawn(peds,sd,x,y,z)
 	SetSyncActiveDimension(sd.di)
-	if peds.n < MAXIMUM_SPAWNED and GetSyncEntitySpace() > MINIMUM_SPACE and F_IsAnyPlayerNearby(x,y,z,sd.di,SPAWN_DIST_MAX) and not F_IsAnyPlayerNearby(x,y,z,sd.di,SPAWN_DIST_MIN) then
+	if table.getn(peds) < MAXIMUM_SPAWNED and GetSyncEntitySpace() > MINIMUM_SPACE and F_IsAnyPlayerNearby(x,y,z,sd.di,SPAWN_DIST_MAX) and not F_IsAnyPlayerNearby(x,y,z,sd.di,SPAWN_DIST_MIN) then
 		local range = SPAWN_SPACING_PEDS * SPAWN_SPACING_PEDS
 		for ped in AllSyncPeds(sd.di) do
 			if F_Dist(x,y,z,GetSyncEntityPos(ped)) < range then
@@ -248,7 +248,7 @@ function F_GetDimension(di)
 		data = {
 			-- .active is true if ped production is enabled
 			-- .override is a table for the current population override (or nil)
-			peds = {n = 0}, -- each ped is {ped = ped, faction = faction} where faction is an index
+			peds = {}, -- each ped is {ped = ped, faction = faction} where faction is an index
 		}
 		data.thread = CreateThread("T_Spawner",di,data)
 		gDimensions[di] = data

@@ -1114,7 +1114,7 @@ function M_GiveItem(parent,key)
 	local x,y,w,h
 	local help = {}
 	local exclude = {id = true,name = true,description = true,icon_name = true}
-	local sorted = {n = 0}
+	local sorted = {}
 	local menu = parent:submenu("Give Item")
 	for _,stats in ipairs(gItemStats) do
 		table.insert(sorted,{string.lower(stats[key]),stats})

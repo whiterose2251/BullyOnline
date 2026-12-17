@@ -24,7 +24,7 @@ RegisterLocalEventHandler("PlayerDropped",function(player)
 	local data = gPlayers[player]
 	if data then
 		local race = gRaces[data.race]
-		if race then
+		if race and race.racers[player] then
 			local vehicle = race.racers[player].vehicle
 			if IsSyncVehicleValid(vehicle) then
 				DeleteSyncEntity(vehicle)
@@ -55,6 +55,9 @@ RegisterLocalEventHandler("PlayerDropped",function(player)
 					end
 				end
 			else
+				if race.thread then
+					TerminateThread(race.thread)
+				end
 				F_Cleanup(race)
 				gRaces[data.race] = nil
 			end
@@ -148,7 +151,11 @@ RegisterNetworkEventHandler("races:FadedScreen",function(player)
 	local data = gPlayers[player]
 	if data and data.race then
 		local race = gRaces[data.race]
-		race.racers[player].loading = false
+		local racer = race and race.racers[player]
+		if not racer then
+			return
+		end
+		racer.loading = false
 		for _,v in pairs(race.racers) do
 			if v.loading then
 				return -- someone is still loading
@@ -162,7 +169,10 @@ RegisterNetworkEventHandler("races:HitCheckpoint",function(player,cx,cy,cz)
 	if data and data.race then
 		local index
 		local race = gRaces[data.race]
-		local data = race.racers[player]
+		local data = race and race.racers[player]
+		if not data then
+			return
+		end
 		race = race.race
 		if not race.shuffle then
 			local i = math.mod(data.checkpoint,table.getn(race.checkpoints)) + 1
@@ -198,7 +208,10 @@ RegisterNetworkEventHandler("races:AttemptRespawn",function(player,cx,cy,cz,ch)
 	if data and data.race and type(cx) == "number" and type(cy) == "number" and type(cz) == "number" then
 		local valid = false
 		local race = gRaces[data.race]
-		local data = race.racers[player]
+		local data = race and race.racers[player]
+		if not data then
+			return
+		end
 		race = race.race
 		for _,v in ipairs(race.spawns) do
 			local vx,vy,vz = unpack(v)
@@ -243,7 +256,10 @@ RegisterNetworkEventHandler("races:FinishRace",function(player,failure)
 	local data = gPlayers[player]
 	if data and data.race then
 		local race = gRaces[data.race]
-		local data = race.racers[player]
+		local data = race and race.racers[player]
+		if not data then
+			return
+		end
 		if not data.finished and (failure or (not race.race.checkpoints[data.checkpoint+1] and data.lap == race.race.laps)) then
 			local result = GetSyncTimer() - race.started
 			data.finished = result
@@ -272,7 +288,11 @@ end)
 RegisterNetworkEventHandler("races:ExitVehicle",function(player)
 	local data = gPlayers[player]
 	if data and data.race then
-		data = gRaces[data.race].racers[player]
+		local race = gRaces[data.race]
+		data = race and race.racers[player]
+		if not data then
+			return
+		end
 		if data.finished and data.vehicle then
 			if IsSyncVehicleValid(data.vehicle) then
 				DeleteSyncEntity(data.vehicle)
@@ -292,7 +312,10 @@ RegisterNetworkEventHandler("races:VoteCollision",function(player)
 	local data = gPlayers[player]
 	if data and data.race then
 		local race = gRaces[data.race]
-		local data = race.racers[player]
+		local data = race and race.racers[player]
+		if not data then
+			return
+		end
 		if race.voting and data.collision then
 			data.collision = false
 			F_UpdateVote(race)
@@ -475,9 +498,6 @@ function F_Cleanup(race)
 		SendNetworkEvent(player,"races:SetRace")
 		gPlayers[player].race = nil
 	end
-	if race.thread then
-		TerminateThread(race.thread)
-	end
 	DeleteSyncDimension(race.dimension)
 end
 
@@ -606,15 +626,15 @@ if not DEBUGGING then return end
 TEST_PARTICIPANTS = {"Xx_Yubari_xX","PixeL","MSTVD","SWEGTA","rockstarfanatic","Snowy","puppy","Another","Example","Username","Adam","Sandler"}
 for count = 1,PAYOUT_COUNT_MAXIMUM do
 	local test = {}
-	local participants = {n = 0}
+	local participants = {}
 	for _,v in ipairs(TEST_PARTICIPANTS) do
 		table.insert(participants,v)
 	end
 	for i = 1,count do
 		if i ~= 1 then
-			table.insert(test,{table.remove(participants,math.random(participants.n)),i})
+			table.insert(test,{table.remove(participants,math.random(table.getn(participants))),i})
 		else
-			table.insert(test,{table.remove(participants,math.random(participants.n))})
+			table.insert(test,{table.remove(participants,math.random(table.getn(participants)))})
 		end
 	end
 	F_TestPayments("Example Race "..count,test)

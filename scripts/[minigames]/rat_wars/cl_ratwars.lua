@@ -121,7 +121,7 @@ gAdrenaline = false
 gAdrenalineFOV = 0
 
 -- hits
-gVisualEffects = {n = 0}
+gVisualEffects = {}
 gShootPosition = {0,0,0} -- updated when a gun is shot to calculate effect direction
 gHitMarker = -1 -- if not -1, time a hit marker started being shown
 gHitPosition = {0,0,0} -- where the hit marker is
@@ -1025,7 +1025,7 @@ function F_UpdateOtherRats()
 							end
 							if PedGetHealth(ped) > damage then
 								local x,y,z = F_GetRatPosition(ped)
-								if gVisualEffects.n >= MAX_EFFECTS then
+								if table.getn(gVisualEffects) >= MAX_EFFECTS then
 									EffectKill(table.remove(gVisualEffects,1))
 								end
 								F_SpawnShotEffect(x,y,z)
@@ -1155,9 +1155,13 @@ function F_AssistCurrentWeapon(range,angle,slow,fast)
 			local dx,dy,dz = x2-x1,y2-y1,z2-z1
 			local dist = math.sqrt(dx*dx+dy*dy+dz*dz)
 			if dist < range then
-				local cx,cy,cz = dsl.first_person.GetDirection()
-				local dx,dy,dz = dx/dist-cx,dy/dist-cy,dz/dist-cz
-				local ang = math.acos((2-(dx*dx+dy*dy+dz*dz))/2)
+				local ang = 0
+				if dist > 0 then
+					local cx,cy,cz = dsl.first_person.GetDirection()
+					local dx,dy,dz = dx/dist-cx,dy/dist-cy,dz/dist-cz
+					local cosine = (2-(dx*dx+dy*dy+dz*dz))/2
+					ang = math.acos(math.max(-1,math.min(1,cosine)))
+				end
 				if ang < angle then
 					dist = (1 - (1 - dist / range) * (1 - ang / angle))
 					if dist < distance then
@@ -1216,7 +1220,9 @@ function F_FireCurrentWeapon()
 		cz = cz + ry
 	end
 	cz = cz - (1 - (gEquip * ((math.abs(0.5 - gAim) * 2)))) * 0.5
-	CreateProjectile(stats.projectile_id,cx,cy,cz,(dx/dist)*power,(dy/dist)*power,(dz/dist)*power,stats.projectile_damage)
+	if dist > 0 and dist < math.huge then
+		CreateProjectile(stats.projectile_id,cx,cy,cz,(dx/dist)*power,(dy/dist)*power,(dz/dist)*power,stats.projectile_damage)
+	end
 	gShootPosition = {cx,cy,cz}
 	for i = stats.sound_duplicate,1,-1 do
 		for index,sound in ipairs(stats.sound_names) do
@@ -2085,9 +2091,13 @@ function F_DrawPickups()
 			local dx,dy,dz = x2-x1,y2-y1,z2-z1
 			if dx*dx+dy*dy+dz*dz < PICKUP_DRAW_RANGE*PICKUP_DRAW_RANGE then
 				local dist = math.sqrt(dx*dx+dy*dy+dz*dz)
-				local cx,cy,cz = dsl.first_person.GetDirection()
-				local dx,dy,dz = dx/dist-cx,dy/dist-cy,dz/dist-cz
-				local angle = math.acos((2-(dx*dx+dy*dy+dz*dz))/2)
+				local angle = 0
+				if dist > 0 then
+					local cx,cy,cz = dsl.first_person.GetDirection()
+					local dx,dy,dz = dx/dist-cx,dy/dist-cy,dz/dist-cz
+					local cosine = (2-(dx*dx+dy*dy+dz*dz))/2
+					angle = math.acos(math.max(-1,math.min(1,cosine)))
+				end
 				if angle < PICKUP_DRAW_ANGLE then
 					local sx,sy = GetScreenCoords(x2,y2,z2)
 					if sx then

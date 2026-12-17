@@ -110,6 +110,8 @@ Finally, launch Bully with [derpy's script loader (DSL)](https://www.nexusmods.c
 
 The bundled `derpy_script_server` executable is DSS version **14**. Use DSL version 14 on the client (and a launcher compatible with it). If the server says “Your version is not supported, please switch to version 14,” update the client-side DSL/launcher; changing the Bully Online scripts' `require_version: 12` entries does not fix that protocol-version mismatch.
 
+The stability pass fixes several concrete script defects: race cleanup no longer terminates its own thread, late race events are ignored, Rat Wars validates projectile vectors and bounds its client effects, and ambient-ped population limits now use real array lengths. It also repairs sound-bank selection, chat/effect counters, and Rat Wars pickup selection. These reduce script errors and unbounded entity/effect growth; they cannot prevent crashes caused by the legacy game client, graphics drivers, or other installed mods.
+
 ---
 
 ## Enabling Accounts (Optional)
@@ -132,6 +134,16 @@ The container now includes a Node.js backend for account registration:
 - `/register` is a Discord slash command that opens a private registration modal.
 - The backend forwards registrations to DSS over `https://127.0.0.1:17018/signup`.
 - Discord-to-game-account mappings are persisted in `data/accounts-map.json`.
+
+### Checking for updates
+
+From a Git checkout with Node.js 22+ and Git installed, run:
+
+```bash
+npm run check-updates
+```
+
+The checker compares the checked-out commit with `main` on `whiterose2251/BullyOnline` using GitHub's compare API. It only reports available updates; it never replaces files or restarts a live server. After reviewing/updating the checkout, rebuild with `docker compose up --build -d`. `BULLY_ONLINE_REPOSITORY`, `BULLY_ONLINE_BRANCH`, and `BULLY_ONLINE_REVISION` can override the default repo, branch, and checked-out SHA.
 
 Example JSON registration request:
 

@@ -339,22 +339,24 @@ RegisterNetworkEventHandler("rat_wars:ShootWeapon",function(player,id,px,py,pz,d
 			local ped = GetSyncPlayerPed(player)
 			local power = weapon.stats.projectile_power
 			local dist = math.sqrt(dx*dx+dy*dy+dz*dz)
-			dx,dy,dz = (dx/dist)*power,(dy/dist)*power,(dz/dist)*power
-			for peer in pairs(gPlayers) do
-				if peer ~= player then
-					SendNetworkEvent(peer,"rat_wars:ShootProjectile",ped,id,px,py,pz,dx,dy,dz)
+			if dist > 0 and dist < math.huge then
+				dx,dy,dz = (dx/dist)*power,(dy/dist)*power,(dz/dist)*power
+				for peer in pairs(gPlayers) do
+					if peer ~= player then
+						SendNetworkEvent(peer,"rat_wars:ShootProjectile",ped,id,px,py,pz,dx,dy,dz)
+					end
 				end
+				if weapon.stats.bolt_action then
+					weapon.chamber = false
+					weapon.cocked = false
+				elseif weapon.ammo > 0 then
+					weapon.ammo = weapon.ammo - 1
+				else
+					weapon.chamber = false
+				end
+				F_UpdatePlayerWeapon(player)
+				F_LogShotStat(id)
 			end
-			if weapon.stats.bolt_action then
-				weapon.chamber = false
-				weapon.cocked = false
-			elseif weapon.ammo > 0 then
-				weapon.ammo = weapon.ammo - 1
-			else
-				weapon.chamber = false
-			end
-			F_UpdatePlayerWeapon(player)
-			F_LogShotStat(id)
 		end
 	end
 end)
@@ -520,7 +522,7 @@ function F_IsNear(ped,x1,y1,z1,a1)
 end
 function F_CheckNumbers(...)
 	for _,x in ipairs(arg) do
-		if type(x) ~= "number" or not (x >= -1 / 0 and x <= 1 / 0) then
+		if type(x) ~= "number" or x ~= x or x <= -1 / 0 or x >= 1 / 0 then
 			return false
 		end
 	end
@@ -1149,18 +1151,18 @@ function F_UpdatePickups()
 			end
 		end
 		if count < PICKUP_STAGE then
-			local spots = {n = 0}
+			local spots = {}
 			for _,spot in ipairs(gMap.pickups) do
 				if not F_ArePickupsNearby(unpack(spot)) then
 					table.insert(spots,spot)
 				end
 			end
-			if spots.n > 0 then
+			if #spots > 0 then
 				local ptype = F_GetPickupType()
 				if ptype == "weapon" then
 					local state = {pickup = "stage",cocked = true,semi = false,scope = 0}
 					local pickup = CreateSyncEntity(10152)
-					SetSyncEntityPos(pickup,unpack(spots[math.random(spots.n)]))
+					SetSyncEntityPos(pickup,unpack(spots[math.random(#spots)]))
 					LockSyncEntityOwner(pickup,nil)
 					state.id = PICKUP_WEAPONS[math.random(table.getn(PICKUP_WEAPONS))]
 					state.stats = gWeapons[state.id]
@@ -1177,7 +1179,7 @@ function F_UpdatePickups()
 					gPickups[pickup] = state
 				elseif ptype == "health" then
 					local pickup = CreateSyncEntity(2225)
-					SetSyncEntityPos(pickup,unpack(spots[math.random(spots.n)]))
+					SetSyncEntityPos(pickup,unpack(spots[math.random(#spots)]))
 					LockSyncEntityOwner(pickup,nil)
 					for player in pairs(gPlayers) do
 						SendNetworkEvent(player,"rat_wars:SpawnPickup",pickup)
@@ -1185,7 +1187,7 @@ function F_UpdatePickups()
 					gPickups[pickup] = {pickup = "stage",powerup = ptype}
 				elseif ptype == "adrenaline" then
 					local pickup = CreateSyncEntity(2222)
-					SetSyncEntityPos(pickup,unpack(spots[math.random(spots.n)]))
+					SetSyncEntityPos(pickup,unpack(spots[math.random(#spots)]))
 					LockSyncEntityOwner(pickup,nil)
 					for player in pairs(gPlayers) do
 						SendNetworkEvent(player,"rat_wars:SpawnPickup",pickup)
@@ -1379,23 +1381,23 @@ if not TEST_PAYMENT then return end
 TEST_PARTICIPANTS = {"Xx_Yubari_xX","PixeL","MSTVD","SWEGTA","rockstarfanatic","Snowy","puppy","Another","Example","Username","Adam","Sandler"}
 for count = 1,PAYOUT_COUNT_MAXIMUM do
 	local test = {}
-	local participants = {n = 0}
+	local participants = {}
 	for _,v in ipairs(TEST_PARTICIPANTS) do
 		table.insert(participants,v)
 	end
 	for i = 1,count do
-		table.insert(test,{table.remove(participants,math.random(participants.n)),i})
+		table.insert(test,{table.remove(participants,math.random(table.getn(participants))),i})
 	end
 	F_TestPayments("Example Rat Wars ( < 30 ) "..count,test)
 end
 for count = 1,PAYOUT_COUNT_MAXIMUM do
 	local test = {}
-	local participants = {n = 0}
+	local participants = {}
 	for _,v in ipairs(TEST_PARTICIPANTS) do
 		table.insert(participants,v)
 	end
 	for i = 1,count do
-		table.insert(test,{table.remove(participants,math.random(participants.n)),30+i})
+		table.insert(test,{table.remove(participants,math.random(table.getn(participants))),30+i})
 	end
 	F_TestPayments("Example Rat Wars ( >= 30 ) "..count,test)
 end

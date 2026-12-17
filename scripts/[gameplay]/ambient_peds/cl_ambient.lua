@@ -1,6 +1,6 @@
 LoadScript("population.lua")
 
-gTriggers = {n = 0}
+gTriggers = {}
 
 -- area / trigger tracker
 function main()
@@ -20,7 +20,7 @@ function main()
 	end
 end
 function F_GetTrigger()
-	return gTriggers[gTriggers.n]
+	return gTriggers[table.getn(gTriggers)]
 end
 function F_UpdateTrigger()
 	-- triggers are held in the order they were triggered, and the most recent is used for spawning
@@ -40,7 +40,7 @@ function F_UpdateTrigger()
 			population.inside = nil
 		end
 	end
-	return gTriggers[gTriggers.n]
+	return gTriggers[table.getn(gTriggers)]
 end
 
 -- validate spawn
