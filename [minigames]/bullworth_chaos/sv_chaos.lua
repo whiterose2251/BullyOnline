@@ -2,6 +2,7 @@ local ARENA = {198.76,-23.37,6.19}
 local ARENA_AREA = 0
 local ACTIVITY_ID = "bullworth_chaos"
 local EVENT_START_MINUTE = 18*60
+local START_GRACE_MINUTES = 5
 local EVENT_DURATION_MS = 10*60*1000
 
 local SPAWNS = {
@@ -21,6 +22,7 @@ local SPAWNS = {
 }
 
 local gReadyPlayers = {}
+local gSpawnedPlayers = {}
 local gInvited = {}
 local gDeclined = {}
 local gParticipants = {}
@@ -62,7 +64,8 @@ local function F_GetArenaSpawn()
 end
 
 local function F_SendInvitation(player)
-	if not gActive or gInvited[player] or gDeclined[player] or gParticipants[player] then
+	if not gActive or not gReadyPlayers[player] or not gSpawnedPlayers[player]
+		or gInvited[player] or gDeclined[player] or gParticipants[player] then
 		return
 	end
 	gInvited[player] = true
@@ -148,6 +151,13 @@ RegisterNetworkEventHandler("bullworth_chaos:Ready",function(player)
 	end
 end)
 
+RegisterLocalEventHandler("models:GameplaySpawned",function(player)
+	gSpawnedPlayers[player] = true
+	if gActive then
+		F_SendInvitation(player)
+	end
+end)
+
 RegisterNetworkEventHandler("bullworth_chaos:Accept",function(player)
 	if not gActive or not gInvited[player] then
 		F_Notify(player,"There is no active Bullworth Chaos invitation.")
@@ -212,6 +222,7 @@ end)
 
 RegisterLocalEventHandler("PlayerDropped",function(player)
 	gReadyPlayers[player] = nil
+	gSpawnedPlayers[player] = nil
 	gInvited[player] = nil
 	gDeclined[player] = nil
 	gParticipants[player] = nil
@@ -236,10 +247,13 @@ function main()
 		elseif currentMinute < EVENT_START_MINUTE then
 			gTriggered = false
 		elseif not gActive and not gTriggered then
-			if (previousMinute and previousMinute < EVENT_START_MINUTE)
-				or (not previousMinute and currentMinute < EVENT_START_MINUTE + 1) then
+			local crossedStart = previousMinute and previousMinute < EVENT_START_MINUTE
+				and currentMinute >= EVENT_START_MINUTE
+			local serverStartedNearEvent = not previousMinute
+				and currentMinute < EVENT_START_MINUTE + START_GRACE_MINUTES
+			if crossedStart or serverStartedNearEvent then
 				F_StartEvent()
-			else
+			elseif currentMinute >= EVENT_START_MINUTE + START_GRACE_MINUTES then
 				gTriggered = true
 			end
 		end

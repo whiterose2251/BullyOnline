@@ -289,6 +289,9 @@ function main()
 	local loading_image
 	local loading_hint
 	local music_thread
+	while not SystemIsReady() do
+		Wait(0)
+	end
 	RunLocalEvent("activity:AddDirectoryItem",{
 		id = "rat_wars",
 		title = "Rat Wars",

@@ -14,6 +14,13 @@ local gNoticeStarted
 local gPendingTransition
 local gScript = GetCurrentScript()
 
+local function F_InputPressed(key,button)
+	if IsUsingJoystick(0) then
+		return IsButtonBeingPressed(button,0)
+	end
+	return IsKeyBeingPressed(key,0)
+end
+
 local function F_DrawText(text,y,scale)
 	SetTextFont("Georgia")
 	SetTextBold()
@@ -23,6 +30,29 @@ local function F_DrawText(text,y,scale)
 	SetTextScale(scale or 1.1)
 	SetTextPosition(0.5,y)
 	DrawText(text)
+end
+
+local function F_DrawInputPrompt(label,key,button,x,y)
+	local texture
+	if IsUsingJoystick(0) then
+		texture = GetInputTexture(button,0)
+	else
+		texture = GetKeyboardTexture(key)
+	end
+	local width = 0
+	if texture then
+		local height = 0.025
+		width = height * GetTextureDisplayAspectRatio(texture)
+		DrawTexture(texture,x,y,width,height,255,255,255,255)
+	end
+	SetTextFont("Georgia")
+	SetTextBold()
+	SetTextColor(235,235,235,255)
+	SetTextOutline(0,0,0,255)
+	SetTextAlign("L","T")
+	SetTextScale(0.75)
+	SetTextPosition(x+width+0.006,y)
+	DrawText(label)
 end
 
 local function F_Notice(message)
@@ -130,11 +160,17 @@ function main()
 		if gInvite then
 			local seconds = math.max(0,math.ceil((gInvite.duration-(now-gInvite.started))/1000))
 			F_DrawText("BULLWORTH CHAOS  |  ACADEMY COURTYARD",0.08,1.0)
-			F_DrawText(gInvitePending and "WAITING FOR THE ORGANIZER..." or "Y  JOIN  |  N  PASS  |  "..seconds.."s",0.12,0.9)
-			if not gInvitePending and IsKeyBeingPressed("Y",0) then
+			if gInvitePending then
+				F_DrawText("WAITING FOR THE ORGANIZER...",0.12,0.9)
+			else
+				F_DrawInputPrompt("JOIN","Y",9,0.32,0.12)
+				F_DrawInputPrompt("PASS","N",8,0.51,0.12)
+				F_DrawText(seconds.."s",0.18,0.85)
+			end
+			if not gInvitePending and F_InputPressed("Y",9) then
 				gInvitePending = true
 				SendNetworkEvent("bullworth_chaos:Accept")
-			elseif not gInvitePending and IsKeyBeingPressed("N",0) then
+			elseif not gInvitePending and F_InputPressed("N",8) then
 				gInvite = nil
 				SendNetworkEvent("bullworth_chaos:Decline")
 			elseif seconds == 0 then
@@ -142,8 +178,9 @@ function main()
 				gInvitePending = false
 			end
 		elseif gInChaos then
-			F_DrawText(gLeavePending and "LEAVING BULLWORTH CHAOS..." or "BULLWORTH CHAOS  |  Q  LEAVE",0.08,1.0)
-			if not gLeavePending and IsKeyBeingPressed("Q",0) then
+			F_DrawText("BULLWORTH CHAOS",0.08,1.0)
+			F_DrawInputPrompt(gLeavePending and "LEAVING..." or "LEAVE","Q",8,0.42,0.12)
+			if not gLeavePending and F_InputPressed("Q",8) then
 				gLeavePending = true
 				SendNetworkEvent("bullworth_chaos:Leave")
 			end

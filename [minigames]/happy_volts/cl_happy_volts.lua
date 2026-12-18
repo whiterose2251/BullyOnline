@@ -2,13 +2,17 @@ UseProxyScriptForFunction("main.lua","BlipAddXYZ")
 UseProxyScriptForFunction("main.lua","BlipRemove")
 UseProxyScriptForFunction("main.lua","BlipSetShortRanged")
 
-local EXIT = {-73.84,-398.07,5.06}
-local EXIT_AREA = 0
-local EXIT_DISTANCE = 7
+local START = {-73.84,-398.07,5.06}
+local START_AREA = 0
+local START_DISTANCE = 14
 local gBlip = -1
 local gInRun = false
+local gAtEntry = false
 local gQuitPending = false
+local gStartPending = false
+local gEntryPending = false
 local gPendingTransition
+local gPendingTransitionAction
 local gWave = 1
 local gWaveCount = 3
 local gEnemies = 0
@@ -62,6 +66,17 @@ local function F_Notice(message)
 	gNoticeStarted = GetAccurateTimer()
 end
 
+RegisterNetworkEventHandler("happy_volts:EntryStarted",function(x,y,z,area)
+	gInRun = false
+	gAtEntry = true
+	gQuitPending = false
+	gStartPending = false
+	gEntryPending = false
+	gPendingTransitionAction = nil
+	gPendingTransition = {x,y,z,area}
+	F_Notice("The asylum gate is blocked. Climb through the tree to break in.")
+end)
+
 local function F_Transition(position,area)
 	CameraFade(250,0)
 	Wait(300)
@@ -73,14 +88,24 @@ local function F_Transition(position,area)
 	CameraFade(250,1)
 end
 
-RegisterNetworkEventHandler("happy_volts:Started",function(x,y,z,area,wave,waveCount,enemies)
+RegisterNetworkEventHandler("happy_volts:Started",function(wave,waveCount,enemies)
 	gInRun = true
+	gAtEntry = false
 	gQuitPending = false
+	gStartPending = false
+	gEntryPending = false
 	gWave = wave
 	gWaveCount = waveCount
 	gEnemies = enemies
-	gPendingTransition = {x,y,z,area}
 	F_Notice("Fight your way through the asylum.")
+end)
+
+RegisterNetworkEventHandler("happy_volts:EnterInterior",function(x,y,z,area)
+	gAtEntry = false
+	gEntryPending = true
+	gPendingTransition = {x,y,z,area}
+	gPendingTransitionAction = "entered"
+	F_Notice("Climbing through the tree...")
 end)
 
 RegisterNetworkEventHandler("happy_volts:Progress",function(wave,waveCount,enemies)
@@ -91,7 +116,11 @@ end)
 
 RegisterNetworkEventHandler("happy_volts:Ended",function(success,reward,x,y,z,area,message)
 	gInRun = false
+	gAtEntry = false
 	gQuitPending = false
+	gStartPending = false
+	gEntryPending = false
+	gPendingTransitionAction = nil
 	gPendingTransition = {x,y,z,area}
 	if success then
 		F_Notice(string.format("%s  +$%.2f",message or "Asylum cleared.",reward/100))
@@ -101,12 +130,17 @@ RegisterNetworkEventHandler("happy_volts:Ended",function(success,reward,x,y,z,ar
 end)
 
 RegisterNetworkEventHandler("happy_volts:Notice",function(message)
+	if gAtEntry then
+		gEntryPending = false
+	elseif not gInRun then
+		gStartPending = false
+	end
 	F_Notice(message)
 end)
 
 RegisterLocalEventHandler("activity:DirectoryJoin",function(id)
 	if id == "happy_volts" then
-		SendNetworkEvent("happy_volts:Start")
+		F_Notice("Walk to the yellow star at the Happy Volts gate to start the break-in.")
 	end
 end)
 
@@ -120,18 +154,17 @@ function main()
 	while not SystemIsReady() do
 		Wait(0)
 	end
-	gBlip = BlipAddXYZ(EXIT[1],EXIT[2],EXIT[3],25,1)
+	gBlip = BlipAddXYZ(START[1],START[2],START[3],25,1)
 	if gBlip and gBlip ~= -1 then
 		BlipSetShortRanged(gBlip,false)
 	end
 	RunLocalEvent("activity:AddDirectoryItem",{
 		id = "happy_volts",
 		title = "Happy Volts Asylum",
-		description = "Join the solo asylum mission. Clear three waves to earn $50.",
-		area = EXIT_AREA,
-		center = EXIT,
+		description = "Walk to the outdoor gate star, then break into the asylum and clear three indoor waves for $50.",
+		area = START_AREA,
+		center = START,
 		range = 30,
-		directory_action = "happy_volts",
 	})
 
 	while true do
@@ -139,6 +172,11 @@ function main()
 			local position = gPendingTransition
 			gPendingTransition = nil
 			F_Transition(position,position[4])
+			if gPendingTransitionAction == "entered" then
+				gPendingTransitionAction = nil
+				gEntryPending = false
+				SendNetworkEvent("happy_volts:Entered")
+			end
 		end
 
 		local now = GetAccurateTimer()
@@ -149,14 +187,26 @@ function main()
 				gQuitPending = true
 				SendNetworkEvent("happy_volts:Quit")
 			end
-		elseif AreaGetVisible() == EXIT_AREA and not AreaIsLoading()
+		elseif gAtEntry then
+			F_DrawText("HAPPY VOLTS  |  BREAK INTO THE ASYLUM",0.08,1.0)
+			F_DrawInputPrompt(gEntryPending and "CLIMBING..." or "CLIMB THROUGH TREE","E",9,0.34,0.12)
+			F_DrawInputPrompt(gQuitPending and "RETREATING..." or "RETREAT","Q",8,0.43,0.16)
+			if not gEntryPending and not gQuitPending and F_InputPressed("E",9) then
+				gEntryPending = true
+				SendNetworkEvent("happy_volts:Climb")
+			elseif not gQuitPending and F_InputPressed("Q",8) then
+				gQuitPending = true
+				SendNetworkEvent("happy_volts:Quit")
+			end
+		elseif AreaGetVisible() == START_AREA and not AreaIsLoading()
 			and not (dsl.activity and dsl.activity.IsPlaying()) then
 			local x,y,z = PlayerGetPosXYZ()
-			local dx,dy,dz = x-EXIT[1],y-EXIT[2],z-EXIT[3]
-			if dx*dx+dy*dy+dz*dz <= EXIT_DISTANCE*EXIT_DISTANCE then
-				F_DrawText("HAPPY VOLTS ASYLUM  |  CLEAR 3 WAVES FOR $50",0.08,1.0)
-				F_DrawInputPrompt("ENTER","E",9,0.44,0.12)
-				if F_InputPressed("E",9) then
+			local dx,dy,dz = x-START[1],y-START[2],z-START[3]
+			if dx*dx+dy*dy+dz*dz <= START_DISTANCE*START_DISTANCE then
+				F_DrawText("HAPPY VOLTS  |  BREAK IN AND CLEAR 3 WAVES FOR $50",0.08,1.0)
+				F_DrawInputPrompt(gStartPending and "STARTING..." or "START BREAK-IN","E",9,0.38,0.12)
+				if not gStartPending and F_InputPressed("E",9) then
+					gStartPending = true
 					SendNetworkEvent("happy_volts:Start")
 				end
 			end

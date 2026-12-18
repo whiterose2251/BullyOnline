@@ -5622,7 +5622,7 @@ local function F_AddCourierRace(name,id,description,start_time,end_time,reverse,
 	race.clock = {4,0}
 	race.max_timer = 210
 	race.laps = 1
-	race.map_marker = true
+	race.map_marker = false
 	race.checkpoints = {}
 	if reverse then
 		for i = table.getn(courierCheckpoints),1,-1 do

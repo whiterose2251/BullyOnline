@@ -65,17 +65,25 @@ function main()
 	while not SystemIsReady() do
 		Wait(0)
 	end
+	local lastRaceMinute
+	local function F_UpdateRaceDirectory()
+		for _,race in ipairs(RACES) do
+			local x,y,z = unpack(race.blip)
+			local available = F_Available(race)
+			local status = available and "Open now." or "Closed now."
+			RunLocalEvent("activity:AddDirectoryItem",{
+				id = "race_"..race.id,
+				title = "Race: "..race.name,
+				description = (race.description or "A race around Bullworth.").." "..status,
+				area = race.area,
+				center = {x,y,z},
+				range = 30,
+				warp_pos = available and {x,y,z} or nil,
+			})
+		end
+	end
 	for _,race in ipairs(RACES) do
 		local x,y,z = unpack(race.blip)
-		RunLocalEvent("activity:AddDirectoryItem",{
-			id = "race_"..race.id,
-			title = race.name,
-			description = (race.description or "A race around Bullworth.").." Warp to the marker and start while the race is open.",
-			area = race.area,
-			center = {x,y,z},
-			range = 30,
-			warp_pos = {x,y,z},
-		})
 		if race.map_marker then
 			local blip = BlipAddXYZ(x,y,z,25,1)
 			if blip and blip ~= -1 then
@@ -86,6 +94,12 @@ function main()
 	end
 	SendNetworkEvent("races:InitScript")
 	while true do
+		local hour,minute = ClockGet()
+		local raceMinute = hour*60+minute
+		if raceMinute ~= lastRaceMinute then
+			F_UpdateRaceDirectory()
+			lastRaceMinute = raceMinute
+		end
 		local nearest
 		if not gPlaying and dsl.activity and not dsl.activity.IsPlaying() then
 			local distance = 1
