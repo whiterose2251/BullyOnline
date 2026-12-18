@@ -18,6 +18,9 @@ const httpServer = startHttpServer({
   port: httpPort,
   accountApiUrl,
   store,
+  launcherVersion: process.env.LAUNCHER_VERSION,
+  launcherExecutablePath:
+    process.env.LAUNCHER_EXE_PATH ?? path.join(process.cwd(), "launcher", "BullyOnlineLauncher.exe"),
   getStatus: () => ({
     ok: gameRunning,
     gameServerRunning: gameRunning

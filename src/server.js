@@ -1,4 +1,7 @@
 import http from "node:http";
+import { createHash } from "node:crypto";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
 import { URL } from "node:url";
 import { AccountApiError, submitSignup, validateRegistration } from "./account-api.js";
 
@@ -30,9 +33,86 @@ async function readBody(request, limit = 16_384) {
   return Buffer.concat(chunks).toString("utf8");
 }
 
-export function startHttpServer({ port, accountApiUrl, store, getStatus }) {
+async function getFileSha256(filePath) {
+  const hash = createHash("sha256");
+  for await (const chunk of createReadStream(filePath)) {
+    hash.update(chunk);
+  }
+  return hash.digest("hex");
+}
+
+export function startHttpServer({
+  port,
+  accountApiUrl,
+  store,
+  getStatus,
+  launcherVersion,
+  launcherExecutablePath
+}) {
   const server = http.createServer(async (request, response) => {
     const url = new URL(request.url ?? "/", `http://${request.headers.host ?? "localhost"}`);
+
+    if (request.method === "GET" && url.pathname === "/launcher/latest.json") {
+      if (
+        !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(launcherVersion ?? "") ||
+        !launcherExecutablePath
+      ) {
+        sendJson(response, 503, { error: "Launcher updates are not configured." });
+        return;
+      }
+
+      try {
+        const fileInfo = await stat(launcherExecutablePath);
+        if (!fileInfo.isFile()) {
+          sendJson(response, 503, { error: "Launcher executable is unavailable." });
+          return;
+        }
+        const forwardedProto = request.headers["x-forwarded-proto"];
+        const protocol =
+          typeof forwardedProto === "string" && forwardedProto.split(",")[0].trim() === "https"
+            ? "https:"
+            : "http:";
+        const origin = new URL(`${protocol}//${request.headers.host ?? "localhost"}`).origin;
+        sendJson(response, 200, {
+          version: launcherVersion,
+          download_url: new URL("/launcher/download", origin).href,
+          sha256: await getFileSha256(launcherExecutablePath)
+        });
+      } catch (error) {
+        console.error(`Failed to prepare launcher update manifest: ${error.message}`);
+        sendJson(response, 503, { error: "Launcher executable is unavailable." });
+      }
+      return;
+    }
+
+    if (request.method === "GET" && url.pathname === "/launcher/download") {
+      if (!launcherExecutablePath) {
+        sendJson(response, 503, { error: "Launcher executable is unavailable." });
+        return;
+      }
+      try {
+        const fileInfo = await stat(launcherExecutablePath);
+        if (!fileInfo.isFile()) {
+          sendJson(response, 503, { error: "Launcher executable is unavailable." });
+          return;
+        }
+        response.writeHead(200, {
+          "Content-Type": "application/vnd.microsoft.portable-executable",
+          "Content-Length": fileInfo.size,
+          "Content-Disposition": 'attachment; filename="BullyOnlineLauncher.exe"'
+        });
+        const stream = createReadStream(launcherExecutablePath);
+        stream.on("error", (error) => {
+          console.error(`Failed to stream launcher executable: ${error.message}`);
+          response.destroy(error);
+        });
+        stream.pipe(response);
+      } catch (error) {
+        console.error(`Failed to open launcher executable: ${error.message}`);
+        sendJson(response, 503, { error: "Launcher executable is unavailable." });
+      }
+      return;
+    }
 
     if (request.method === "GET" && url.pathname === "/health") {
       const status = getStatus ? getStatus() : { ok: true };
